@@ -1,7 +1,13 @@
 from app.schemas import ModelResponseBase, Priority, Category
 from pydantic import ValidationError
 import pytest
+import json
 
+low_priority = {"priority": "low"}
+medium_priority = {"priority": "medium"}
+
+low_priority_json = json.dumps(low_priority)
+medium_priority_json = json.dumps(medium_priority)
 
 def test_valid_model_response():
     model = ModelResponseBase.model_validate_json('{"priority": "medium", "category": "refund", "safety_risk": false, "needs_clarification": false}')
@@ -75,18 +81,18 @@ def test_malformed_json():
     assert errors[0]["type"] == "json_invalid"
     assert errors[0]["loc"] == ()
 
-@pytest.mark.parametrize('priority,safety_risk', [
-    (Priority.MEDIUM, True),
-    (Priority.LOW, True)
-])
-def test_safety_risk_with_low_priority(priority, safety_risk):
+@pytest.mark.parametrize("priority", ["low", "medium"])
+def test_safety_risk_with_low_and_medium_priority(priority):
+
+    data = {"priority": priority, "category": "refund", "safety_risk": True, "needs_clarification": False}
+    raw = json.dumps(data)
+
     with pytest.raises(ValidationError) as exc_info:
-        ModelResponseBase.model_validate_json(
-            '{"priority": "low", "category": "refund", "safety_risk": true, "needs_clarification": false}'
-        )
+        ModelResponseBase.model_validate_json(raw)
 
     errors = exc_info.value.errors()
     print(errors)
     assert len(errors) == 1
     assert errors[0]["type"] == "value_error"
     assert errors[0]["loc"] == ()
+
